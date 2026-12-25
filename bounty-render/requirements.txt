@@ -1,0 +1,13 @@
+argon2-cffi==25.1.0
+cryptography==50.0.1
+Django==5.2.20
+djangorestframework==3.18.3
+gunicorn==27.0.1
+psycopg==3.3.10
+psycopg-binary==3.3.10
+PyOTP==2.12.5
+segno==1.6.6
+whitenoise==6.12.0
+pillow==13.0.0
+dnspython==2.9.2
+pypdfium2==5.15.2

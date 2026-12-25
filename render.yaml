@@ -1,0 +1,56 @@
+databases:
+  - name: shats-bounty-db
+    plan: free
+    databaseName: shats_bounty
+    user: shats_bounty
+
+services:
+  - type: web
+    name: shats-bounty
+    runtime: docker
+    plan: free
+    rootDir: bounty-render
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FIELD_KEY
+        generateValue: true
+      - key: BOT_SECRET
+        generateValue: true
+      - key: BOT_TOKEN
+        sync: false
+      - key: BOT_USERNAME
+        sync: false
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: SITE_DOMAIN
+        sync: false
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: NUM_PROXIES
+        value: "1"
+      - key: IDENTITY_KEEP_DAYS
+        value: "30"
+      - key: DB_NAME
+        fromDatabase:
+          name: shats-bounty-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: shats-bounty-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: shats-bounty-db
+          property: password
+      - key: DB_HOST
+        fromDatabase:
+          name: shats-bounty-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: shats-bounty-db
+          property: port

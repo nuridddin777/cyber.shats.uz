@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment: {POSTGRES_DB: "${DB_NAME}", POSTGRES_USER: "${DB_USER}", POSTGRES_PASSWORD: "${DB_PASSWORD}"}
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"], interval: 5s, retries: 20}
+    restart: unless-stopped
+  web: &web
+    build: .
+    image: shats-bounty
+    env_file: .env
+    environment: {PRIVATE_ROOT: /data/identity, CYBER_API: "http://shats-cyber:3000/partner"}
+    volumes: ["identity:/data"]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+  jobs:  # har kuni muddati o'tgan pasport rasmlarini o'chiradi
+    <<: *web
+    command: ["sh", "-c", "while sleep 86400; do python manage.py purge_identity; python manage.py recheck_certs; done"]
+  backup:  # har kuni baza nusxasi, oxirgi 7 kun
+    image: postgres:17-alpine
+    environment: {PGPASSWORD: "${DB_PASSWORD}"}
+    volumes: ["./backups:/backups"]
+    depends_on: {db: {condition: service_healthy}}
+    command: ["sh", "-c", "umask 077; sleep 300; while true; do pg_dump -h db -U ${DB_USER} -Fc ${DB_NAME} > /backups/tmp && mv /backups/tmp /backups/$$(date +%u).dump; sleep 86400; done"]
+    restart: unless-stopped
+  tunnel:  # Cloudflare Tunnel: statik IP va ochiq port kerak emas
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment: {TUNNEL_TOKEN: "${TUNNEL_TOKEN}"}
+    depends_on: [web]
+    restart: unless-stopped
+    profiles: [tunnel]
+  caddy:  # statik IP li server uchun
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment: {SITE_DOMAIN: "${SITE_DOMAIN}"}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    restart: unless-stopped
+    profiles: [caddy]
+volumes: {pg: {}, caddy: {}, identity: {}}
