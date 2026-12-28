@@ -690,6 +690,7 @@ def inject_globals():
         fmt_duration=fmt_duration,
         site_settings=site_settings,
         panel_status=panel_status,
+        is_test_deploy=os.environ.get("IS_TEST_DEPLOY", "").strip() == "1",
     )
 
 

@@ -97,6 +97,13 @@ if ('serviceWorker' in navigator) {
 </head>
 <body class="{% block body_class %}{% endblock %} {{ 'pro-theme' if current_user and current_user.plan == 'pro' }} {{ 'cyber-pro-theme' if current_user and current_user.plan == 'cyber_pro' }} {{ 'vip-theme' if current_user and current_user.plan == 'vip' }} {{ 'hacker-theme' if current_user and current_user.plan == 'hacker' }} {{ 'exclusive-cars' if current_user and current_user.exclusive_theme == 'cars' }} {{ 'exclusive-wolfpack' if current_user and current_user.exclusive_theme == 'wolfpack' }} {{ 'admin-theme' if current_user and current_user.plan == 'admin' }} {{ 'treasury-session' if not current_user and session.get('treasury_account_id') }}">
 
+{% if is_test_deploy %}
+<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#f2a900;color:#121E4A;font-weight:700;text-align:center;padding:6px 10px;font-size:13px;letter-spacing:.03em;">
+  ⚠️ TEST VERSIYA — bu haqiqiy cyber.shats.uz emas, sinov joylashuvi
+</div>
+<div style="height:32px;"></div>
+{% endif %}
+
 <script>
 // ============================================================
 // XAVFSIZLIK: CSRF token — barcha POST formalar va fetch() so'rovlariga
