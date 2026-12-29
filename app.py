@@ -296,6 +296,7 @@ _migrate_v74 = _safe_import_migration("migrate_v74_tariff_sale", "v74")
 _migrate_v75 = _safe_import_migration("migrate_v75_fix_tariff_prices", "v75")
 _migrate_v76 = _safe_import_migration("migrate_v76_fix_tariff_codes", "v76")
 _migrate_v77 = _safe_import_migration("migrate_v77_fix_inventory_prices", "v77")
+_migrate_v78 = _safe_import_migration("migrate_v78_hunter_api", "v78")
 
 try:
     _db_path = app.config["DB_PATH"]
@@ -358,6 +359,7 @@ try:
         ("v75", lambda: _migrate_v75(_db_path)),
         ("v76", lambda: _migrate_v76(_db_path)),
         ("v77", lambda: _migrate_v77(_db_path)),
+        ("v78", lambda: _migrate_v78(_db_path)),
     ]
     _migration_failures = []
     # POSTGRES: bu skriptlar sqlite3.connect(_db_path) ni to'g'ridan-to'g'ri
@@ -392,6 +394,8 @@ from coins_routes import coins_bp
 app.register_blueprint(coins_bp)
 from certificates_routes import certs_bp
 app.register_blueprint(certs_bp)
+from hunter_routes import hunter_bp
+app.register_blueprint(hunter_bp)
 from library_routes import library_bp
 app.register_blueprint(library_bp)
 from forum_routes import forum_bp

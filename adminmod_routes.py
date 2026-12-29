@@ -216,3 +216,74 @@ def admin_set_moderator(user_id):
     flash("Nazoratchi vazifasi yangilandi.", "success")
     return redirect(url_for("admindash_bp.admin_dashboard") + "#admins")
 
+
+
+# Admin — SHATS HUNTER: tashqi sertifikat arizalari va obuna holati
+@adminmod_bp.route("/admin/hunter")
+@admin_required
+def admin_hunter():
+    status = request.args.get("status", "pending")
+    sql = ("SELECT h.*, u.ism, u.familiya, u.email, u.custom_id FROM hunter_external_certs h "
+           "JOIN users u ON u.id = h.user_id")
+    args = ()
+    if status:
+        sql += " WHERE h.status=?"
+        args = (status,)
+    sql += " ORDER BY h.id DESC"
+    requests_ = query_all(sql, args)
+    subs = query_all(
+        "SELECT s.*, u.ism, u.familiya, u.email, u.custom_id FROM hunter_subscriptions s "
+        "JOIN users u ON u.id = s.user_id ORDER BY s.updated_at DESC LIMIT 50"
+    )
+    return render_template("admin_hunter.html", requests=requests_, filter_status=status, subscriptions=subs)
+
+
+@adminmod_bp.route("/admin/hunter/<int:req_id>/review", methods=["POST"])
+@admin_required
+def admin_hunter_review(req_id):
+    decision = request.form.get("decision")
+    if decision not in ("approved", "rejected"):
+        flash("Noto'g'ri qaror.", "error")
+        return redirect(url_for(".admin_hunter"))
+    req_row = query_one("SELECT * FROM hunter_external_certs WHERE id=?", (req_id,))
+    if not req_row or req_row["status"] != "pending":
+        flash("Ariza topilmadi yoki allaqachon ko'rib chiqilgan.", "error")
+        return redirect(url_for(".admin_hunter"))
+    execute(
+        "UPDATE hunter_external_certs SET status=?, reviewed_by=?, reviewed_at=datetime('now') WHERE id=?",
+        (decision, session["user_id"], req_id),
+    )
+    execute(
+        "INSERT INTO notifications (user_id, title, body, type) VALUES (?,?,?,?)",
+        (req_row["user_id"],
+         "Sertifikat arizangiz ko'rib chiqildi" if decision == "approved" else "Sertifikat arizangiz rad etildi",
+         f"{req_row['issuer']} — {req_row['cert_number']}",
+         "success" if decision == "approved" else "warn"),
+    )
+    log_action(session["user_id"], "hunter_cert_reviewed", details=f"req:{req_id},decision:{decision}")
+    flash("Ariza yangilandi.", "success")
+    return redirect(url_for(".admin_hunter"))
+
+
+@adminmod_bp.route("/admin/hunter/subscription/<int:user_id>", methods=["POST"])
+@admin_required
+def admin_hunter_set_subscription(user_id):
+    status = request.form.get("status", "")
+    note = request.form.get("note", "").strip()[:500]
+    if status not in ("none", "pending", "active"):
+        flash("Noto'g'ri holat.", "error")
+        return redirect(url_for(".admin_hunter"))
+    existing = query_one("SELECT user_id FROM hunter_subscriptions WHERE user_id=?", (user_id,))
+    if existing:
+        execute(
+            "UPDATE hunter_subscriptions SET status=?, note=?, updated_at=datetime('now') WHERE user_id=?",
+            (status, note, user_id),
+        )
+    else:
+        execute(
+            "INSERT INTO hunter_subscriptions (user_id, status, note) VALUES (?,?,?)",
+            (user_id, status, note),
+        )
+    log_action(session["user_id"], "hunter_subscription_set", details=f"user:{user_id},status:{status}")
+    flash("Obuna holati yangilandi.", "success")
+    return redirect(url_for(".admin_hunter"))

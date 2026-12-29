@@ -1,0 +1,83 @@
+{% extends "app_base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% block title %}SHATS HUNTER — Admin{% endblock %}
+{% block app_content %}
+
+<div class="flex-between" style="margin-bottom:20px;">
+  <h1 style="font-size:18px;">{{ icon('shield',16) }} SHATS HUNTER — SERTIFIKAT VA OBUNA</h1>
+  <a href="{{ url_for('admindash_bp.admin_dashboard') }}" class="cs-btn cs-btn-sm">← Admin Panel</a>
+</div>
+
+<div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+  <a href="{{ url_for('adminmod_bp.admin_hunter') }}" class="cs-btn cs-btn-sm {{ 'cs-btn-primary' if not filter_status }}">Hammasi</a>
+  <a href="{{ url_for('adminmod_bp.admin_hunter', status='pending') }}" class="cs-btn cs-btn-sm {{ 'cs-btn-primary' if filter_status=='pending' }}">{{ icon('clock',12) }} Kutilmoqda</a>
+  <a href="{{ url_for('adminmod_bp.admin_hunter', status='approved') }}" class="cs-btn cs-btn-sm {{ 'cs-btn-primary' if filter_status=='approved' }}">{{ icon('check',12) }} Tasdiqlangan</a>
+  <a href="{{ url_for('adminmod_bp.admin_hunter', status='rejected') }}" class="cs-btn cs-btn-sm {{ 'cs-btn-primary' if filter_status=='rejected' }}">{{ icon('x',12) }} Rad etilgan</a>
+</div>
+
+<div class="cs-card" style="margin-bottom:24px;">
+  <div style="padding:10px 14px; font-size:12px;" class="muted">
+    Tashqi sertifikat arizalari (masalan OSCP/CEH kabi) — foydalanuvchi SHATS HUNTER dasturidan yuborgan.
+  </div>
+  <table class="cs-table">
+    <thead>
+      <tr><th>#</th><th>Foydalanuvchi</th><th>Beruvchi</th><th>Raqam</th><th>Izoh</th><th>Holat</th><th>Amal</th></tr>
+    </thead>
+    <tbody>
+    {% for r in requests %}
+    <tr>
+      <td class="muted">#{{ r.id }}</td>
+      <td><strong>{{ r.familiya }} {{ r.ism }}</strong><div class="muted" style="font-size:10px;">{{ r.email }} · ID #{{ r.custom_id }}</div></td>
+      <td>{{ r.issuer }}</td>
+      <td><code>{{ r.cert_number }}</code></td>
+      <td class="muted" style="font-size:11px;">{{ r.note }}</td>
+      <td>
+        {% if r.status == 'pending' %}<span class="cs-chip" style="color:var(--cs-text-yellow);">Kutilmoqda</span>
+        {% elif r.status == 'approved' %}<span class="cs-chip solid" style="color:var(--cs-text-primary);">{{ icon('check',11) }} Tasdiqlangan</span>
+        {% else %}<span class="cs-chip" style="color:#ff5555;">Rad etildi</span>{% endif %}
+      </td>
+      <td>
+        {% if r.status == 'pending' %}
+        <form method="post" action="{{ url_for('adminmod_bp.admin_hunter_review', req_id=r.id) }}" style="display:flex; gap:4px;">
+          <button name="decision" value="approved" class="cs-btn cs-btn-sm cs-btn-primary" style="font-size:10px;">✓ Tasdiqlash</button>
+          <button name="decision" value="rejected" class="cs-btn cs-btn-sm cs-btn-danger" style="font-size:10px;" onclick="return confirm('Rad etishni tasdiqlaysizmi?');">✗ Rad</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted" style="text-align:center; padding:30px;">Arizalar topilmadi</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="cs-card">
+  <div style="padding:10px 14px; font-size:12px;" class="muted">Oxirgi 50 ta obuna yozuvi — to'lov tizimi hali ulanmagan, holatni qo'lda belgilang.</div>
+  <table class="cs-table">
+    <thead><tr><th>Foydalanuvchi</th><th>Holat</th><th>Izoh</th><th>Yangilandi</th><th>Amal</th></tr></thead>
+    <tbody>
+    {% for s in subscriptions %}
+    <tr>
+      <td><strong>{{ s.familiya }} {{ s.ism }}</strong><div class="muted" style="font-size:10px;">{{ s.email }} · ID #{{ s.custom_id }}</div></td>
+      <td>{{ s.status }}</td>
+      <td class="muted" style="font-size:11px;">{{ s.note }}</td>
+      <td class="muted" style="font-size:10px;">{{ s.updated_at | tashkent_time }}</td>
+      <td>
+        <form method="post" action="{{ url_for('adminmod_bp.admin_hunter_set_subscription', user_id=s.user_id) }}" style="display:flex; gap:4px;">
+          <select name="status" class="cs-input" style="font-size:10px; padding:2px 4px;">
+            <option value="none" {{ 'selected' if s.status=='none' }}>none</option>
+            <option value="pending" {{ 'selected' if s.status=='pending' }}>pending</option>
+            <option value="active" {{ 'selected' if s.status=='active' }}>active</option>
+          </select>
+          <button class="cs-btn cs-btn-sm" style="font-size:10px;">Saqlash</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted" style="text-align:center; padding:20px;">Obuna yozuvi yo'q</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

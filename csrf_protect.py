@@ -39,6 +39,9 @@ CSRF_EXEMPT_PREFIXES = (
                            # EMAS, initData HMAC-SHA256 orqali tasdiqlanadi
                            # (webapp_auth.verify_init_data), bu o'zi CSRF'ga
                            # teng kuchli himoya (soxtalashtirib bo'lmaydi).
+    "/api/hunter/",        # SHATS HUNTER (desktop dastur) — brauzer sessiyasi
+                           # EMAS, o'z tokeni (X-Cyber-Token sarlavhasi) bilan
+                           # tasdiqlanadi; shuning uchun CSRF xavfi yo'q.
 )
 CSRF_EXEMPT_BLUEPRINTS = {
     "edu_orgs",   # o'zining CSRF tekshiruvi bor (edu_orgs_routes.py)
